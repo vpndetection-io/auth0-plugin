@@ -1,0 +1,173 @@
+{
+  "secrets": [
+    {
+      "name": "VPNDETECTION_API_KEY",
+      "label": "API Key",
+      "description": "Your VPNDetection API key, from https://app.vpndetection.io. Without it, every login goes through unchecked."
+    }
+  ],
+  "configuration": [
+    {
+      "name": "VPN",
+      "label": "Logins Through a VPN",
+      "description": "What happens to a login that comes through a VPN. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
+      "default_value": "mfa",
+      "options": [
+        {
+          "value": "allow",
+          "label": "Let it through"
+        },
+        {
+          "value": "mfa",
+          "label": "Require MFA"
+        },
+        {
+          "value": "deny",
+          "label": "Deny it"
+        }
+      ]
+    },
+    {
+      "name": "TOR",
+      "label": "Logins Through Tor",
+      "description": "What happens to a login that comes through Tor. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
+      "default_value": "deny",
+      "options": [
+        {
+          "value": "allow",
+          "label": "Let it through"
+        },
+        {
+          "value": "mfa",
+          "label": "Require MFA"
+        },
+        {
+          "value": "deny",
+          "label": "Deny it"
+        }
+      ]
+    },
+    {
+      "name": "PROXY",
+      "label": "Logins Through a Proxy",
+      "description": "What happens to a login that comes through a proxy. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
+      "default_value": "mfa",
+      "options": [
+        {
+          "value": "allow",
+          "label": "Let it through"
+        },
+        {
+          "value": "mfa",
+          "label": "Require MFA"
+        },
+        {
+          "value": "deny",
+          "label": "Deny it"
+        }
+      ]
+    },
+    {
+      "name": "RELAY",
+      "label": "Logins Through a Privacy Relay",
+      "description": "What happens to a login that comes through a privacy relay, such as iCloud Private Relay. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
+      "default_value": "allow",
+      "options": [
+        {
+          "value": "allow",
+          "label": "Let it through"
+        },
+        {
+          "value": "mfa",
+          "label": "Require MFA"
+        },
+        {
+          "value": "deny",
+          "label": "Deny it"
+        }
+      ]
+    },
+    {
+      "name": "HOSTING",
+      "label": "Logins Through a Hosting Network",
+      "description": "What happens to a login that comes through a hosting network, such as a cloud provider. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
+      "default_value": "allow",
+      "options": [
+        {
+          "value": "allow",
+          "label": "Let it through"
+        },
+        {
+          "value": "mfa",
+          "label": "Require MFA"
+        },
+        {
+          "value": "deny",
+          "label": "Deny it"
+        }
+      ]
+    },
+    {
+      "name": "ADD_CLAIM",
+      "label": "Add the Signals To",
+      "description": "Where the signals go, as the https://vpndetection.io/signals claim: true or false for vpn, tor, proxy, relay and hosting, and vpn_provider when a VPN is named.",
+      "default_value": "id_token",
+      "options": [
+        {
+          "value": "id_token",
+          "label": "The ID token"
+        },
+        {
+          "value": "access_token",
+          "label": "The access token"
+        },
+        {
+          "value": "both",
+          "label": "Both tokens"
+        },
+        {
+          "value": "none",
+          "label": "Neither"
+        }
+      ]
+    },
+    {
+      "name": "SAVE_TO_PROFILE",
+      "label": "Save the Signals to app_metadata",
+      "description": "On saves the signals and when they were checked to the user's app_metadata, under vpndetection, at every login.",
+      "default_value": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "on",
+          "label": "On"
+        }
+      ]
+    },
+    {
+      "name": "NEVER_CHECK",
+      "label": "Addresses Never Checked",
+      "description": "IP addresses this Action never looks up, separated by commas: your own servers'. A login your backend makes through the Authentication API carries its address."
+    },
+    {
+      "name": "DEBUG_LOGGING",
+      "label": "Debug Logging",
+      "description": "On writes each decision to the Action's logs, for setup and troubleshooting. Leave it off once you're live.",
+      "default_value": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "on",
+          "label": "On"
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

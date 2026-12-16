@@ -1,0 +1,113 @@
+{
+  "secrets": [
+    {
+      "name": "VPNDETECTION_API_KEY",
+      "label": "API Key",
+      "description": "Your VPNDetection API key, from https://app.vpndetection.io. Without it, every sign-up goes through unchecked."
+    }
+  ],
+  "configuration": [
+    {
+      "name": "VPN",
+      "label": "Sign-ups Through a VPN",
+      "description": "What happens to a sign-up that comes through a VPN. A signal your key's answers don't cover refuses nothing.",
+      "default_value": "refuse",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
+      "name": "TOR",
+      "label": "Sign-ups Through Tor",
+      "description": "What happens to a sign-up that comes through Tor. A signal your key's answers don't cover refuses nothing.",
+      "default_value": "refuse",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
+      "name": "PROXY",
+      "label": "Sign-ups Through a Proxy",
+      "description": "What happens to a sign-up that comes through a proxy. A signal your key's answers don't cover refuses nothing.",
+      "default_value": "refuse",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
+      "name": "RELAY",
+      "label": "Sign-ups Through a Privacy Relay",
+      "description": "What happens to a sign-up that comes through a privacy relay, such as iCloud Private Relay. A signal your key's answers don't cover refuses nothing.",
+      "default_value": "allow",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
+      "name": "HOSTING",
+      "label": "Sign-ups Through a Hosting Network",
+      "description": "What happens to a sign-up that comes through a hosting network, such as a cloud provider. A signal your key's answers don't cover refuses nothing.",
+      "default_value": "allow",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
+      "name": "NEVER_CHECK",
+      "label": "Addresses Never Checked",
+      "description": "IP addresses this Action never looks up, separated by commas: your own servers'. A sign-up your backend makes through the Authentication API carries its address."
+    },
+    {
+      "name": "DEBUG_LOGGING",
+      "label": "Debug Logging",
+      "description": "On writes each decision to the Action's logs, for setup and troubleshooting. Leave it off once you're live.",
+      "default_value": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "on",
+          "label": "On"
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

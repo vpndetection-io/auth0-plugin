@@ -1,0 +1,132 @@
+// VPNDetection's sign-up check for Auth0: before Auth0 creates a user, the address the sign-up comes from
+// is looked up, and the sign-up is refused when it comes through something the tenant refuses. A lookup that
+// fails or takes longer than LOOKUP_TIMEOUT_MS lets the sign-up through.
+
+const VERSION = "1.0.0";
+const USER_AGENT = `vpndetection-auth0/${VERSION}`;
+const API_URL = "https://api.vpndetection.io";
+const LOOKUP_TIMEOUT_MS = 3000;
+
+// Each signal a tenant can refuse: its setting, the answer's flags that raise it, and how a refusal names it.
+const SIGNALS = [
+  { setting: "VPN", flags: ["is_vpn"], label: "a VPN" },
+  { setting: "TOR", flags: ["is_tor"], label: "Tor" },
+  {
+    setting: "PROXY",
+    flags: ["is_resproxy", "is_dcproxy", "is_ispproxy", "is_mobproxy", "is_pubproxy"],
+    label: "a proxy",
+  },
+  { setting: "RELAY", flags: ["is_relay"], label: "a privacy relay" },
+  { setting: "HOSTING", flags: ["is_hosting"], label: "a hosting network" },
+];
+
+// A relay (iCloud Private Relay, a browser's own) is a privacy feature rather than a way round a ban, and
+// offices and cloud desktops sign up from hosting networks, so both go through unless a tenant refuses them.
+const DEFAULTS = {
+  VPN: "refuse",
+  TOR: "refuse",
+  PROXY: "refuse",
+  RELAY: "allow",
+  HOSTING: "allow",
+};
+
+const neverChecked = (list) => new Set((list || "").split(/[\s,]+/).filter((item) => item !== ""));
+
+const log = (message) => console.log(`VPNDetection: ${message}`.slice(0, 250));
+
+// The answer for one address, or null on any failure, which lets the sign-up through.
+const lookup = async (ip, apiKey) => {
+  let response;
+  try {
+    response = await globalThis.fetch(`${API_URL}/${encodeURIComponent(ip)}`, {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "User-Agent": USER_AGENT,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+    });
+  } catch (error) {
+    log(`the lookup failed (${error.name}), so the sign-up goes through`);
+    return null;
+  }
+  let answer = null;
+  try {
+    answer = await response.json();
+  } catch (error) {
+    answer = null;
+  }
+  if (!response.ok) {
+    const reason = answer && typeof answer.error === "string" ? `: ${answer.error}` : "";
+    log(`the API answered ${response.status}${reason}, so the sign-up goes through`);
+    return null;
+  }
+  if (typeof answer !== "object" || answer === null || Array.isArray(answer)) {
+    log("the API's answer was not an object, so the sign-up goes through");
+    return null;
+  }
+  return answer;
+};
+
+// The first refused signal the answer raises, and the refused signals it can't answer for this key: a flag the
+// key's plan doesn't answer is missing, never false, and refuses nothing. A private address is never refused.
+const judge = (answer, refused) => {
+  if (answer.is_bogon === true) {
+    return { matched: null, unknown: [] };
+  }
+  const matched =
+    refused.find((signal) => signal.flags.some((flag) => answer[flag] === true)) || null;
+  const unknown = refused
+    .filter((signal) => signal.flags.some((flag) => answer[flag] === undefined))
+    .map((signal) => signal.setting);
+  return { matched, unknown };
+};
+
+exports.onExecutePreUserRegistration = async (event, api) => {
+  // A custom Action has secrets alone, so a setting may be either.
+  const { VPNDETECTION_API_KEY, VPN, TOR, PROXY, RELAY, HOSTING, NEVER_CHECK, DEBUG_LOGGING } = {
+    ...event.secrets,
+    ...event.configuration,
+  };
+  const settings = { VPN, TOR, PROXY, RELAY, HOSTING };
+  const debug = DEBUG_LOGGING === "on";
+
+  const ip = (event.request && event.request.ip) || "";
+  if (ip === "" || neverChecked(NEVER_CHECK).has(ip)) {
+    return;
+  }
+  const apiKey = (VPNDETECTION_API_KEY || "").trim();
+  if (apiKey === "") {
+    log("no API key is set, so sign-ups go through unchecked");
+    return;
+  }
+  const refused = SIGNALS.filter(
+    (signal) => (settings[signal.setting] || DEFAULTS[signal.setting]) === "refuse"
+  );
+  if (refused.length === 0) {
+    return;
+  }
+
+  const answer = await lookup(ip, apiKey);
+  if (answer === null) {
+    return;
+  }
+  const { matched, unknown } = judge(answer, refused);
+  if (debug && unknown.length > 0) {
+    const names = unknown.join(", ");
+    log(`this key's answers don't say whether an address is ${names}, so those refuse nothing`);
+  }
+  if (matched === null) {
+    if (debug) {
+      log("the sign-up goes through");
+    }
+    return;
+  }
+  if (debug) {
+    log(`the sign-up is refused: it comes through ${matched.label}`);
+  }
+  api.access.deny(
+    `vpndetection_${matched.setting.toLowerCase()}`,
+    `Sign-ups through ${matched.label} aren't accepted here. Try again without it.`
+  );
+};
