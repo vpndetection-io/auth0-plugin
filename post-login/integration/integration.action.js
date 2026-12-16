@@ -22,9 +22,14 @@ const SIGNALS = [
   { setting: "HOSTING", key: "hosting", flags: ["is_hosting"], label: "a hosting network" },
 ];
 
-const DEFAULTS = { VPN: "mfa", TOR: "deny", PROXY: "mfa", RELAY: "allow", HOSTING: "allow" };
+// Require MFA works only on a tenant with MFA turned on, so no signal asks for it until the tenant chooses.
+const DEFAULTS = { VPN: "allow", TOR: "deny", PROXY: "allow", RELAY: "allow", HOSTING: "allow" };
 
-const neverChecked = (list) => new Set((list || "").split(/[\s,]+/).filter((item) => item !== ""));
+// "none" is the field's default, since Auth0's install form wants a value in every field.
+const neverChecked = (list) => {
+  const items = (list || "").split(/[\s,]+/);
+  return new Set(items.filter((item) => item !== "" && item !== "none"));
+};
 
 const log = (message) => console.log(`VPNDetection: ${message}`.slice(0, 250));
 

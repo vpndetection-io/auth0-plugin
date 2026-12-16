@@ -90,7 +90,8 @@
     {
       "name": "NEVER_CHECK",
       "label": "Addresses Never Checked",
-      "description": "IP addresses this Action never looks up, separated by commas: your own servers'. A sign-up your backend makes through the Authentication API carries its address."
+      "description": "IP addresses this Action never looks up, separated by commas, or none: your own servers'. A sign-up your backend makes through the Authentication API carries its address.",
+      "default_value": "none"
     },
     {
       "name": "DEBUG_LOGGING",

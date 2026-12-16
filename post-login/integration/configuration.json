@@ -11,7 +11,7 @@
       "name": "VPN",
       "label": "Logins Through a VPN",
       "description": "What happens to a login that comes through a VPN. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
-      "default_value": "mfa",
+      "default_value": "allow",
       "options": [
         {
           "value": "allow",
@@ -51,7 +51,7 @@
       "name": "PROXY",
       "label": "Logins Through a Proxy",
       "description": "What happens to a login that comes through a proxy. Require MFA needs MFA turned on for the tenant. A signal your key's answers don't cover changes nothing.",
-      "default_value": "mfa",
+      "default_value": "allow",
       "options": [
         {
           "value": "allow",
@@ -150,7 +150,8 @@
     {
       "name": "NEVER_CHECK",
       "label": "Addresses Never Checked",
-      "description": "IP addresses this Action never looks up, separated by commas: your own servers'. A login your backend makes through the Authentication API carries its address."
+      "description": "IP addresses this Action never looks up, separated by commas, or none: your own servers'. A login your backend makes through the Authentication API carries its address.",
+      "default_value": "none"
     },
     {
       "name": "DEBUG_LOGGING",

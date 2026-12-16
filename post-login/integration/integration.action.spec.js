@@ -105,7 +105,13 @@ describe("VPNDetection login check", () => {
       expect(apiMock.idToken.setCustomClaim).toHaveBeenCalledWith(CLAIM, answered);
     });
 
-    it("requires MFA for a VPN or a proxy by default", async () => {
+    it("lets a VPN or a proxy through by default, and requires MFA where the tenant chooses", async () => {
+      global.fetch.mockResolvedValue(answering({ is_vpn: true, is_resproxy: true }));
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.multifactor.enable).not.toHaveBeenCalled();
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
+      eventMock.configuration.VPN = "mfa";
+      eventMock.configuration.PROXY = "mfa";
       global.fetch.mockResolvedValue(answering({ is_vpn: true }));
       await onExecutePostLogin(eventMock, apiMock);
       expect(apiMock.multifactor.enable).toHaveBeenLastCalledWith("any", {
@@ -118,6 +124,7 @@ describe("VPNDetection login check", () => {
     });
 
     it("asks for MFA once per session", async () => {
+      eventMock.configuration.VPN = "mfa";
       eventMock.authentication.methods.push({ name: "mfa", timestamp: new Date().toISOString() });
       global.fetch.mockResolvedValue(answering({ is_vpn: true }));
       await onExecutePostLogin(eventMock, apiMock);
@@ -126,6 +133,7 @@ describe("VPNDetection login check", () => {
     });
 
     it("denies Tor by default, and a denial outranks MFA", async () => {
+      eventMock.configuration.VPN = "mfa";
       global.fetch.mockResolvedValue(answering({ is_tor: true, is_vpn: true }));
       await onExecutePostLogin(eventMock, apiMock);
       expect(apiMock.access.deny).toHaveBeenCalledWith(
@@ -217,6 +225,12 @@ describe("VPNDetection login check", () => {
       eventMock.transaction.protocol = "oauth2-refresh-token";
       await onExecutePostLogin(eventMock, apiMock);
       expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("checks every address while the list is its default, none", async () => {
+      eventMock.configuration.NEVER_CHECK = "none";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 
     it("never checks an address the tenant lists, such as its own servers'", async () => {

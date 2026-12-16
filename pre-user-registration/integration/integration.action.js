@@ -30,7 +30,11 @@ const DEFAULTS = {
   HOSTING: "allow",
 };
 
-const neverChecked = (list) => new Set((list || "").split(/[\s,]+/).filter((item) => item !== ""));
+// "none" is the field's default, since Auth0's install form wants a value in every field.
+const neverChecked = (list) => {
+  const items = (list || "").split(/[\s,]+/);
+  return new Set(items.filter((item) => item !== "" && item !== "none"));
+};
 
 const log = (message) => console.log(`VPNDetection: ${message}`.slice(0, 250));
 

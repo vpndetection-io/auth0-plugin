@@ -178,6 +178,12 @@ describe("VPNDetection sign-up check", () => {
       expect(consoleLogMock.mock.calls[0][0]).toContain("no API key");
     });
 
+    it("checks every address while the list is its default, none", async () => {
+      eventMock.configuration.NEVER_CHECK = "none";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
     it("never checks an address the tenant lists, such as its own servers'", async () => {
       eventMock.configuration.NEVER_CHECK = "198.51.100.1, 203.0.113.7";
       await onExecutePreUserRegistration(eventMock, apiMock);

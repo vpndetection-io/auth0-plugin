@@ -21,10 +21,10 @@ To give the Action access to the VPNDetection API, create a key for it:
 1. Read the necessary access requirements, and select **Continue**.
 1. Configure the integration using the following fields:
    * **API Key**: your VPNDetection API key. Without it, every login goes through unchecked.
-   * **Logins Through a VPN**, **Tor**, **a Proxy**, **a Privacy Relay** and **a Hosting Network**: for each, **Let it through**, **Require MFA** or **Deny it**. A VPN or a proxy requires MFA and Tor is denied unless you choose otherwise; a relay, such as iCloud Private Relay, and a hosting network are let through.
+   * **Logins Through a VPN**, **Tor**, **a Proxy**, **a Privacy Relay** and **a Hosting Network**: for each, **Let it through**, **Require MFA** or **Deny it**. Tor is denied and the rest let through unless you choose otherwise. Choose **Require MFA** only once MFA is on for your tenant.
    * **Add the Signals To**: the ID token (the default), the access token, both or neither. The claim is `https://vpndetection.io/signals`, holding `vpn`, `tor`, `proxy`, `relay` and `hosting` as `true` or `false`, and `vpn_provider` when the VPN is named.
    * **Save the Signals to app_metadata**: **On** also saves them, with when they were checked, to the user's `app_metadata` under `vpndetection` at every login.
-   * **Addresses Never Checked**: IP addresses the Action never looks up, separated by commas. Add your own servers' addresses if your backend logs users in with the Resource Owner Password grant, since those logins carry your server's address.
+   * **Addresses Never Checked**: IP addresses the Action never looks up, separated by commas, or `none`. Add your own servers' addresses if your backend logs users in with the Resource Owner Password grant, since those logins carry your server's address.
    * **Debug Logging**: **On** writes each decision to the Action's logs while you set it up. Turn it off once you're live.
 1. Add the integration to your Library by selecting **Create**.
 1. In the modal that appears, select the **Add to flow** link.
@@ -40,6 +40,5 @@ The Action never stops a login because of a failure on its side. When the VPNDet
 ## Troubleshooting
 
 * **No claim appears**: check that **API Key** holds a working key and that **Add the Signals To** names the token you read. A missing or rejected key lets every login through without one, and the Action's logs say so.
-* **Logins that should ask for MFA fail instead**: turn on MFA for your tenant with at least one factor, or set those signals to **Deny it** or **Let it through**.
 * **A signal is never in the claim**: your key's answers don't cover it. Turn on **Debug Logging** and log in once; the logs name it.
 * For anything else, write to [support@vpndetection.io](mailto:support@vpndetection.io).

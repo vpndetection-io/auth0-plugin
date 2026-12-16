@@ -20,10 +20,10 @@ Each folder's [`installation_guide.md`](post-login/integration/installation_guid
 | Setting | What it does |
 |---|---|
 | `VPNDETECTION_API_KEY` | Your VPNDetection key. Without it, every sign-up and login goes through unchecked. |
-| `VPN`, `TOR`, `PROXY`, `RELAY`, `HOSTING` | What each signal does. The sign-up check takes `refuse` or `allow`, refusing a VPN, Tor and a proxy by default. The login check takes `allow`, `mfa` or `deny`: a VPN or a proxy requires MFA, Tor is denied, and a relay or a hosting network goes through. |
+| `VPN`, `TOR`, `PROXY`, `RELAY`, `HOSTING` | What each signal does. The sign-up check takes `refuse` or `allow`, refusing a VPN, Tor and a proxy by default. The login check takes `allow`, `mfa` or `deny`, denying Tor and letting the rest through by default; `mfa` needs MFA turned on for the tenant. |
 | `ADD_CLAIM` | The login check's claim, `https://vpndetection.io/signals`, goes in the ID token (`id_token`, the default), the access token (`access_token`), `both` or `none`. |
 | `SAVE_TO_PROFILE` | `on` makes the login check also save the signals to the user's `app_metadata`, under `vpndetection`. |
-| `NEVER_CHECK` | IP addresses never looked up, separated by commas: your own servers', whose sign-ups and password-grant logins carry their address. |
+| `NEVER_CHECK` | IP addresses never looked up, separated by commas, or `none`: your own servers', whose sign-ups and password-grant logins carry their address. |
 | `DEBUG_LOGGING` | `on` writes each decision to the Action's logs while you set it up. |
 
 ## How it decides
