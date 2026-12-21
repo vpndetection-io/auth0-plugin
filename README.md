@@ -1,12 +1,12 @@
-# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/) VPNDetection for Auth0
+# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin) VPNDetection for Auth0
 
 [![license](https://img.shields.io/github/license/vpndetection-io/auth0-plugin)](LICENSE)
 
-Two [Auth0](https://auth0.com) Actions that look up the address a user comes from with the [VPNDetection](https://vpndetection.io) API. The sign-up check refuses sign-ups through a VPN, Tor or a proxy before Auth0 creates the user. The login check lets each login through, requires MFA or denies it, signal by signal, and adds what it found to the user's tokens.
+Two [Auth0](https://auth0.com) Actions that look up the address a user comes from with the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin) API. The sign-up check refuses sign-ups through a VPN, Tor or a proxy before Auth0 creates the user. The login check lets each login through, requires MFA or denies it, signal by signal, and adds what it found to the user's tokens.
 
 ## Getting Started
 
-Get a key at https://app.vpndetection.io/api/keys. Until the Actions are on the Auth0 Marketplace, add either one to your tenant as a custom Action:
+Get a key at [app.vpndetection.io/api/keys](https://app.vpndetection.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin). Until the Actions are on the Auth0 Marketplace, add either one to your tenant as a custom Action:
 
 1. In the Auth0 Dashboard, open **Actions** > **Library** and create an Action from scratch, on the **Pre User Registration** trigger for the sign-up check or **Login / Post Login** for the login check.
 2. Replace its code with [`pre-user-registration/integration/integration.action.js`](pre-user-registration/integration/integration.action.js) or [`post-login/integration/integration.action.js`](post-login/integration/integration.action.js).
@@ -35,7 +35,7 @@ Each folder's [`installation_guide.md`](post-login/integration/installation_guid
 
 ## What it sends
 
-For each sign-up or login, the address it came from, with your key, to https://api.vpndetection.io, naming `vpndetection-auth0/<version>` in the User-Agent. Nothing about the user, such as their email, leaves your tenant. Our privacy policy is at https://vpndetection.io/privacy, and questions go to support@vpndetection.io.
+For each sign-up or login, the address it came from, with your key, to https://api.vpndetection.io, naming `vpndetection-auth0/<version>` in the User-Agent. Nothing about the user, such as their email, leaves your tenant. Our privacy policy is at [vpndetection.io/privacy](https://vpndetection.io/privacy?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin), and questions go to support@vpndetection.io.
 
 ## Development
 
@@ -49,7 +49,7 @@ There are official VPNDetection client libraries available for many languages in
 
 VPN Detection API: Accurate anonymity detection identifying VPNs, residential proxies, hosting servers, Tor nodes, CDNs, relays and more.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin)
 
 ## License
 
