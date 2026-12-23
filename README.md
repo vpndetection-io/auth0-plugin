@@ -2,44 +2,123 @@
 
 [![license](https://img.shields.io/github/license/vpndetection-io/auth0-plugin)](LICENSE)
 
-Two [Auth0](https://auth0.com) Actions that look up the address a user comes from with the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin) API. The sign-up check refuses sign-ups through a VPN, Tor or a proxy before Auth0 creates the user. The login check lets each login through, requires MFA or denies it, signal by signal, and adds what it found to the user's tokens.
+Two [Auth0](https://auth0.com) Actions: one refuses sign-ups through a VPN, Tor or a proxy, the other can ask for MFA when a login's address hides something. Both look the person's IP address up with [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
 
 ## Getting Started
 
-Get a key at [app.vpndetection.io/api/keys](https://app.vpndetection.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin). Until the Actions are on the Auth0 Marketplace, add either one to your tenant as a custom Action:
+Somebody fills in your sign-up form with a VPN on. No user is created, and the form tells them:
 
-1. In the Auth0 Dashboard, open **Actions** > **Library** and create an Action from scratch, on the **Pre User Registration** trigger for the sign-up check or **Login / Post Login** for the login check.
-2. Replace its code with [`pre-user-registration/integration/integration.action.js`](pre-user-registration/integration/integration.action.js) or [`post-login/integration/integration.action.js`](post-login/integration/integration.action.js).
-3. Add the secret `VPNDETECTION_API_KEY` with your key, and any setting below that you want to change, also as a secret.
-4. Deploy it, then drag it into its flow under **Actions** > **Triggers**.
+> Sign-ups through a VPN aren't accepted here. Try again without it.
 
-Each folder's [`installation_guide.md`](post-login/integration/installation_guide.md) walks through the same steps for the Marketplace version.
+That's the first Action. The second one lets the same person log in, and puts a note for your app in their ID token:
+
+```json
+{
+  "https://vpndetection.io/signals": { "vpn": true, "tor": false, "relay": false }
+}
+```
+
+A key whose answers cover more adds `proxy`, `hosting` and the VPN's name, as `vpn_provider`.
+
+| | The sign-up check | The login check |
+| --- | --- | --- |
+| Runs | before Auth0 creates a user with a password or a passwordless code | after each login |
+| Sees "Continue with Google" | no | yes, a person's first time included |
+| Can | refuse | allow, ask for a second factor, refuse, tell your app |
+| Refuses until you change it | a VPN, Tor, a proxy | Tor |
+| Trigger | Pre User Registration | Login / Post Login |
+| Code | [`integration.action.js`](pre-user-registration/integration/integration.action.js) | [`integration.action.js`](post-login/integration/integration.action.js) |
+
+If you can't choose, take the login check and set `SAVE_TO_PROFILE` to `on`. It refuses almost nobody, and after a week a search of your users for `app_metadata.vpndetection.vpn:true` shows whose last login came over a VPN. Then you know whether you need the other one.
+
+## Add it to your tenant
+
+Try this on a test tenant first, because once it's in the flow it judges everybody.
+
+1. In the Auth0 Dashboard, open **Actions** > **Library** and choose **Create Action** > **Create Custom Action**, with the trigger from the table.
+2. Replace the code in the editor with the file's.
+3. Under the key icon, add a secret named `VPNDETECTION_API_KEY` that holds a key from [your console](https://app.vpndetection.io/api/keys?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin). A second one, `DEBUG_LOGGING` set to `on`, has the Action write down each decision while you try it.
+4. Press **Deploy**.
+5. Open **Actions** > **Triggers**, pick `pre-user-registration` or `post-login`, drag the Action into the flow, and press **Apply**.
+
+Now open **Monitoring** > **Actions Logs**, turn a VPN on, and log in (or sign up, if that's the Action you added). The login check writes:
+
+```text
+VPNDetection: the login goes through; this key doesn't answer PROXY, HOSTING
+```
+
+The end of that line names what your key's answers don't cover. Those settings do nothing, and the note in the token leaves them out. Which keys cover them is in [the API reference](https://docs.vpndetection.io/api?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
+
+## Ask when it matters, and not at the door
+
+A freelancer who logs in from a hotel with a VPN on is no problem. Somebody who logs in the same way and goes straight to the page that says which bank account gets the money might be. So let the login pass, and have that page read the note:
+
+```js
+// claims: the ID token's, such as req.oidc.idTokenClaims in express-openid-connect
+function onNewBankAccount(claims) {
+    const seen = claims['https://vpndetection.io/signals'];
+    if (!seen) {
+        return 'ask'; // nobody checked this login
+    }
+    if (seen.relay) {
+        return 'allow';
+    }
+    return seen.tor || seen.vpn || seen.proxy ? 'ask' : 'allow'; // ask: a code to the email you know
+}
+```
+
+The note is as old as the login. The Action skips refresh tokens, since there is nobody to ask, so the tokens that come from one have no note. If your API reads it from the access token, the note is gone the first time that token is renewed. There, turn on `SAVE_TO_PROFILE` and read the user's `app_metadata`.
+
+To have Auth0 itself ask, turn on a factor under **Security** > **Multi-factor Auth**, leave the policy there on **Never**, and set `VPN` to `mfa`. Then only a login over a VPN is asked, once a session. Auth0 has a person without a second factor set one up on the spot, though, and a thief with the password can do that as well. Get people enrolled before you count on it.
 
 ## Settings
 
-| Setting | What it does |
-|---|---|
-| `VPNDETECTION_API_KEY` | Your VPNDetection key. Without it, every sign-up and login goes through unchecked. |
-| `VPN`, `TOR`, `PROXY`, `RELAY`, `HOSTING` | What each signal does. The sign-up check takes `refuse` or `allow`, refusing a VPN, Tor and a proxy by default. The login check takes `allow`, `mfa` or `deny`, denying Tor and letting the rest through by default; `mfa` needs MFA turned on for the tenant. |
-| `ADD_CLAIM` | The login check's claim, `https://vpndetection.io/signals`, goes in the ID token (`id_token`, the default), the access token (`access_token`), `both` or `none`. |
-| `SAVE_TO_PROFILE` | `on` makes the login check also save the signals to the user's `app_metadata`, under `vpndetection`. |
-| `NEVER_CHECK` | IP addresses never looked up, separated by commas, or `none`: your own servers', whose sign-ups and password-grant logins carry their address. |
-| `DEBUG_LOGGING` | `on` writes each decision to the Action's logs while you set it up. |
+Each is a secret on the Action, as the key is.
 
-## How it decides
+| Setting | Sign-up check | Login check |
+| --- | --- | --- |
+| `VPN` | `refuse` | `allow` |
+| `TOR` | `refuse` | `deny` |
+| `PROXY` | `refuse` | `allow` |
+| `RELAY`, for iCloud Private Relay and company gateways | `allow` | `allow` |
+| `HOSTING`, for servers and cloud desktops | `allow` | `allow` |
+| `ADD_CLAIM` | | where the note goes: `id_token` (until you set it), `access_token`, `both` or `none` |
+| `SAVE_TO_PROFILE` | | `on` also keeps it in the user's `app_metadata`, under `vpndetection`, with the time |
+| `NEVER_CHECK` | addresses to leave alone, separated by commas | the same |
+| `DEBUG_LOGGING` | `on` logs every decision | the same |
+| `VPNDETECTION_API_KEY` | without it nobody is checked | the same |
 
-- A relay, like iCloud Private Relay, is a privacy feature rather than a way around a ban, and offices and cloud desktops come from hosting networks, so both go through unless you change them.
-- When the API doesn't answer within 3 seconds, or answers with an error, the sign-up or login goes through: a lookup never locks people out.
-- A signal your key's answers don't cover refuses nothing and is left out of the claim. A private or reserved address raises nothing.
-- The login check asks for MFA once per session, and skips refresh token exchanges, where no one is there to complete it.
+The first five show what happens until you set them. The sign-up check knows `refuse` and `allow`, the login check `allow`, `mfa` and `deny`. **Any other word lets people in**, so `TOR` set to `block` opens the door that was shut.
+
+`NEVER_CHECK` is for your own servers. When your backend signs people up or logs them in through Auth0's API, the address Auth0 sees is the backend's.
+
+## Leave iPhones out of it
+
+`RELAY` is on `allow`, but an address can be a relay and something else too. Many of iCloud Private Relay's belong to hosting networks, and proxy networks turn up on some of them. The Actions act on any setting that matches. So where your key's answers cover proxies, `PROXY` refuses some iPhone users at sign-up, and `HOSTING` would refuse more of them, with whole offices behind a company gateway. Set `PROXY` to `allow` there if you can't afford that. In the token you have both facts, and [the relay goes first](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
+
+## Show a refused login
+
+A refused sign-up explains itself on the form, and the tenant's log gets `vpndetection_vpn` as the reason. A refused login is yours to explain. Auth0 sends the person back to your callback URL with `error=access_denied` and `Logins through Tor aren't allowed here. Try again without it.` in `error_description`. Show them that text, since "Something went wrong" only makes them try the same thing again.
+
+## When no answer comes
+
+The Actions wait three seconds. If there's still nothing, or an error, they let the person by, and the token has no note. The Actions Logs say why, even with debugging off:
+
+```text
+VPNDetection: the API answered 401: invalid API key, so the login goes through
+```
+
+That panel shows only what happens while you have it open. So count the logins that arrive without a note. On the day [your quota](https://docs.vpndetection.io/api/rate-limits?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin) runs out or somebody rotates the key, that's all of them.
+
+Each check is a lookup. With both Actions in place, somebody who signs up and is logged in right after takes two, and the login check takes one more each time your app renews a login silently (`prompt=none`).
 
 ## What it sends
 
-For each sign-up or login, the address it came from, with your key, to https://api.vpndetection.io, naming `vpndetection-auth0/<version>` in the User-Agent. Nothing about the user, such as their email, leaves your tenant. Our privacy policy is at [vpndetection.io/privacy](https://vpndetection.io/privacy?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin), and questions go to support@vpndetection.io.
+Each lookup sends `https://api.vpndetection.io` one address, your key and the name `vpndetection-auth0/<version>`. Nothing else about the person leaves your tenant, and the Actions keep the address out of the log. What we do with it is in [our privacy policy](https://vpndetection.io/privacy?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin). For anything else, write to support@vpndetection.io.
 
 ## Development
 
-`make test` runs each Action's specs in Auth0's own tooling image, `make lint` its linters, and `make zip` builds the two packages a Marketplace submission takes. All of it runs in Docker.
+`make test` runs each Action's specs in Auth0's own Docker image, `make lint` its linters, and `make zip` builds the two packages.
 
 ## Other Libraries
 
