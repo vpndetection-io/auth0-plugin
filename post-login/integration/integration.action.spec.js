@@ -54,7 +54,7 @@ describe("VPNDetection login check", () => {
       const [url, init] = global.fetch.mock.calls[0];
       expect(url).toBe("https://api.vpndetection.io/203.0.113.7");
       expect(init.headers.Authorization).toBe("Bearer test-key");
-      expect(init.headers["User-Agent"]).toBe("vpndetection-auth0/1.0.0");
+      expect(init.headers["User-Agent"]).toBe("vpndetection-auth0/1.1.0");
       expect(init.signal).toBeDefined();
       expect(apiMock.access.deny).not.toHaveBeenCalled();
       expect(apiMock.multifactor.enable).not.toHaveBeenCalled();

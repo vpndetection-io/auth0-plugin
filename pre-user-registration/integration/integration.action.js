@@ -2,7 +2,7 @@
 // is looked up, and the sign-up is refused when it comes through something the tenant refuses. A lookup that
 // fails or takes longer than LOOKUP_TIMEOUT_MS lets the sign-up through.
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const USER_AGENT = `vpndetection-auth0/${VERSION}`;
 const API_URL = "https://api.vpndetection.io";
 const LOOKUP_TIMEOUT_MS = 3000;
