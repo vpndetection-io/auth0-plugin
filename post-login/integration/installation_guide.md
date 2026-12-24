@@ -35,7 +35,7 @@ To give the Action access to the VPNDetection API, create a key for it:
 
 A login whose address raises a signal you deny stops with a message naming it, such as "Logins through Tor aren't allowed here. Try again without it." A signal set to **Require MFA** asks for the tenant's MFA, once per session. Every login the Action checks carries the claim you chose, so your application can act on it as well.
 
-The Action never stops a login because of a failure on its side. When the VPNDetection API doesn't answer within 3 seconds, or answers with an error, the login goes through with no claim, and the Action's logs say why. A refresh token exchange isn't checked, since no one is there to complete MFA, and the login before it was. With **Save the Signals to app_metadata** on, the new token carries the signals of the user's last login. A private or reserved address raises no signal, and a signal your key's answers don't cover is left out of the claim and changes nothing.
+The Action never stops a login because of a failure on its side. When the VPNDetection API doesn't answer within 3 seconds, or answers with an error, the login goes through with no claim, and the Action's logs say why. A refresh token exchange isn't checked, since no one is there to complete MFA, and the login before it was. With **Save the Signals to app_metadata** on, the new token carries the signals of the user's last checked login. A private or reserved address raises no signal, and a signal your key's answers don't cover is left out of the claim and changes nothing.
 
 ## Troubleshooting
 

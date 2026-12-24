@@ -67,7 +67,7 @@ function onNewBankAccount(claims) {
 }
 ```
 
-The note is as old as the login. When a refresh token is exchanged there is nobody to ask, so the Action checks nothing then. With `SAVE_TO_PROFILE` on, the new token gets the note of the user's last login. Without it, the new token has none, and an API that reads the note from the access token loses it the first time that token is renewed.
+The note is as old as the login. When a refresh token is exchanged there is nobody to ask, so the Action checks nothing then. With `SAVE_TO_PROFILE` on, the new token gets the note of the last login that was checked. Without it, the new token has none, and an API that reads the note from the access token loses it the first time that token is renewed.
 
 To have Auth0 itself ask, turn on a factor under **Security** > **Multi-factor Auth**, leave the policy there on **Never**, and set `VPN` to `mfa`. Then only a login over a VPN is asked, once a session. Auth0 has a person without a second factor set one up on the spot, though, and a thief with the password can do that as well. Get people enrolled before you count on it.
 
