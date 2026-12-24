@@ -142,6 +142,43 @@ describe("VPNDetection login check", () => {
       expect(apiMock.multifactor.enable).not.toHaveBeenCalled();
     });
 
+    it("judges a relay as a relay alone, never as a proxy or hosting, and still says what it is", async () => {
+      global.fetch.mockResolvedValue(
+        answering({ is_relay: true, is_hosting: true, is_resproxy: true })
+      );
+      eventMock.configuration.PROXY = "mfa";
+      eventMock.configuration.HOSTING = "deny";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
+      expect(apiMock.multifactor.enable).not.toHaveBeenCalled();
+      expect(apiMock.idToken.setCustomClaim).toHaveBeenLastCalledWith(CLAIM, {
+        ...NOTHING,
+        relay: true,
+        hosting: true,
+        proxy: true,
+      });
+      eventMock.configuration.RELAY = "mfa";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.multifactor.enable).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads refuse as deny, in any letter case", async () => {
+      global.fetch.mockResolvedValue(answering({ is_vpn: true }));
+      eventMock.secrets.VPN = " Refuse ";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.access.deny).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses a setting's default for a word it doesn't know, and says so", async () => {
+      global.fetch.mockResolvedValue(answering({ is_tor: true }));
+      eventMock.secrets.TOR = "block";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.access.deny).toHaveBeenCalledTimes(1);
+      expect(consoleLogMock.mock.calls[0][0]).toContain(
+        "TOR takes allow, mfa or deny, so its default, deny, is used"
+      );
+    });
+
     it("reads its settings from secrets in a custom Action, which has no configuration", async () => {
       delete eventMock.configuration;
       eventMock.secrets.TOR = "allow";
@@ -225,6 +262,25 @@ describe("VPNDetection login check", () => {
       eventMock.transaction.protocol = "oauth2-refresh-token";
       await onExecutePostLogin(eventMock, apiMock);
       expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("gives a refreshed token the signals the login saved, and denies no one", async () => {
+      eventMock.transaction.protocol = "oauth2-refresh-token";
+      eventMock.configuration.ADD_CLAIM = "access_token";
+      eventMock.user.app_metadata = {
+        vpndetection: { ...NOTHING, tor: true, checked_at: "2026-12-24T00:00:00.000Z" },
+      };
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.accessToken.setCustomClaim).not.toHaveBeenCalled();
+      eventMock.configuration.SAVE_TO_PROFILE = "on";
+      await onExecutePostLogin(eventMock, apiMock);
+      expect(apiMock.accessToken.setCustomClaim).toHaveBeenCalledWith(CLAIM, {
+        ...NOTHING,
+        tor: true,
+      });
+      expect(apiMock.idToken.setCustomClaim).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
     });
 
     it("checks every address while the list is its default, none", async () => {

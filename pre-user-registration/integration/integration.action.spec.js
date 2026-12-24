@@ -78,11 +78,43 @@ describe("VPNDetection sign-up check", () => {
       global.fetch.mockResolvedValue(answering({ is_relay: true, is_hosting: true }));
       await onExecutePreUserRegistration(eventMock, apiMock);
       expect(apiMock.access.deny).not.toHaveBeenCalled();
+      global.fetch.mockResolvedValue(answering({ is_hosting: true }));
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
       eventMock.configuration.HOSTING = "refuse";
       await onExecutePreUserRegistration(eventMock, apiMock);
       expect(apiMock.access.deny).toHaveBeenCalledWith(
         "vpndetection_hosting",
         "Sign-ups through a hosting network aren't accepted here. Try again without it."
+      );
+    });
+
+    it("refuses a relay as a relay alone, never as a proxy or hosting", async () => {
+      const relay = { is_relay: true, is_hosting: true, is_resproxy: true };
+      global.fetch.mockResolvedValue(answering(relay));
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      eventMock.configuration.HOSTING = "refuse";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
+      eventMock.configuration.RELAY = "refuse";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual(["vpndetection_relay"]);
+    });
+
+    it("reads deny as refuse, in any letter case", async () => {
+      global.fetch.mockResolvedValue(answering({ is_relay: true }));
+      eventMock.secrets.RELAY = " Deny ";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses a setting's default for a word it doesn't know, and says so", async () => {
+      global.fetch.mockResolvedValue(answering({ is_tor: true }));
+      eventMock.secrets.TOR = "block";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).toHaveBeenCalledTimes(1);
+      expect(consoleLogMock.mock.calls[0][0]).toContain(
+        "TOR takes refuse or allow, so its default, refuse, is used"
       );
     });
 

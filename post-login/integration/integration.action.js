@@ -25,6 +25,13 @@ const SIGNALS = [
 // Require MFA works only on a tenant with MFA turned on, so no signal asks for it until the tenant chooses.
 const DEFAULTS = { VPN: "allow", TOR: "deny", PROXY: "allow", RELAY: "allow", HOSTING: "allow" };
 
+// The sign-up check says refuse for the same thing, so either word denies here.
+const WORDS = { deny: "deny", refuse: "deny", mfa: "mfa", allow: "allow" };
+
+// Many addresses of iCloud Private Relay and company gateways are on hosting networks or seen in proxy pools as
+// well, so neither counts against a relay: RELAY alone says what becomes of its people.
+const NOT_FOR_RELAYS = ["PROXY", "HOSTING"];
+
 // "none" is the field's default, since Auth0's install form wants a value in every field.
 const neverChecked = (list) => {
   const items = (list || "").split(/[\s,]+/);
@@ -32,6 +39,19 @@ const neverChecked = (list) => {
 };
 
 const log = (message) => console.log(`VPNDetection: ${message}`.slice(0, 250));
+
+// A custom Action's settings are typed by hand, so a word this doesn't know is said and its default used.
+const actionOf = (settings, setting) => {
+  const word = (settings[setting] || "").trim().toLowerCase();
+  if (word === "") {
+    return DEFAULTS[setting];
+  }
+  if (!Object.hasOwn(WORDS, word)) {
+    log(`${setting} takes allow, mfa or deny, so its default, ${DEFAULTS[setting]}, is used`);
+    return DEFAULTS[setting];
+  }
+  return WORDS[word];
+};
 
 // The answer for one address, or null on any failure, which lets the login through.
 const lookup = async (ip, apiKey) => {
@@ -87,6 +107,25 @@ const signalsOf = (answer) => {
   return signals;
 };
 
+const addClaim = (api, where, signals) => {
+  if (where === "id_token" || where === "both") {
+    api.idToken.setCustomClaim("https://vpndetection.io/signals", signals);
+  }
+  if (where === "access_token" || where === "both") {
+    api.accessToken.setCustomClaim("https://vpndetection.io/signals", signals);
+  }
+};
+
+// The signals the user's last checked login left on their profile, or null where none were saved.
+const savedSignals = (user) => {
+  const saved = user && user.app_metadata && user.app_metadata.vpndetection;
+  if (typeof saved !== "object" || saved === null) {
+    return null;
+  }
+  const { checked_at: checkedAt, ...signals } = saved;
+  return signals;
+};
+
 exports.onExecutePostLogin = async (event, api) => {
   // A custom Action has secrets alone, so a setting may be either.
   const {
@@ -104,9 +143,16 @@ exports.onExecutePostLogin = async (event, api) => {
   const settings = { VPN, TOR, PROXY, RELAY, HOSTING };
   const debug = DEBUG_LOGGING === "on";
 
-  // A refresh token exchange has no one to ask for MFA, and was preceded by a login this check judged.
+  const claim = ADD_CLAIM || "id_token";
+
+  // A refresh token exchange has no one to ask for MFA, and was preceded by a login this check judged. The address
+  // it comes from can be an app's own server, so its tokens carry what that login found, where the profile kept it.
   const protocol = (event.transaction && event.transaction.protocol) || "";
   if (protocol === "oauth2-refresh-token") {
+    const saved = SAVE_TO_PROFILE === "on" ? savedSignals(event.user) : null;
+    if (saved !== null) {
+      addClaim(api, claim, saved);
+    }
     return;
   }
   const ip = (event.request && event.request.ip) || "";
@@ -124,20 +170,17 @@ exports.onExecutePostLogin = async (event, api) => {
     return;
   }
   const signals = signalsOf(answer);
-  const claim = ADD_CLAIM || "id_token";
-  if (claim === "id_token" || claim === "both") {
-    api.idToken.setCustomClaim("https://vpndetection.io/signals", signals);
-  }
-  if (claim === "access_token" || claim === "both") {
-    api.accessToken.setCustomClaim("https://vpndetection.io/signals", signals);
-  }
+  addClaim(api, claim, signals);
   if (SAVE_TO_PROFILE === "on") {
     api.user.setAppMetadata("vpndetection", { ...signals, checked_at: new Date().toISOString() });
   }
 
-  const raised = SIGNALS.filter((signal) => signals[signal.key] === true);
-  const actionOf = (signal) => settings[signal.setting] || DEFAULTS[signal.setting];
-  const denied = raised.find((signal) => actionOf(signal) === "deny");
+  const counts = (signal) => signals.relay !== true || !NOT_FOR_RELAYS.includes(signal.setting);
+  const raised = SIGNALS.filter((signal) => signals[signal.key] === true && counts(signal));
+  const actions = Object.fromEntries(
+    SIGNALS.map((signal) => [signal.setting, actionOf(settings, signal.setting)])
+  );
+  const denied = raised.find((signal) => actions[signal.setting] === "deny");
   if (denied) {
     if (debug) {
       log(`the login is denied: it comes through ${denied.label}`);
@@ -145,7 +188,7 @@ exports.onExecutePostLogin = async (event, api) => {
     api.access.deny(`Logins through ${denied.label} aren't allowed here. Try again without it.`);
     return;
   }
-  const challenged = raised.find((signal) => actionOf(signal) === "mfa");
+  const challenged = raised.find((signal) => actions[signal.setting] === "mfa");
   const methods = (event.authentication && event.authentication.methods) || [];
   if (challenged && !methods.some((method) => method.name === "mfa")) {
     if (debug) {

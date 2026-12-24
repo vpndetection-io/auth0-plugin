@@ -67,7 +67,7 @@ function onNewBankAccount(claims) {
 }
 ```
 
-The note is as old as the login. The Action skips refresh tokens, since there is nobody to ask, so the tokens that come from one have no note. If your API reads it from the access token, the note is gone the first time that token is renewed. There, turn on `SAVE_TO_PROFILE` and read the user's `app_metadata`.
+The note is as old as the login. When a refresh token is exchanged there is nobody to ask, so the Action checks nothing then. With `SAVE_TO_PROFILE` on, the new token gets the note of the user's last login. Without it, the new token has none, and an API that reads the note from the access token loses it the first time that token is renewed.
 
 To have Auth0 itself ask, turn on a factor under **Security** > **Multi-factor Auth**, leave the policy there on **Never**, and set `VPN` to `mfa`. Then only a login over a VPN is asked, once a session. Auth0 has a person without a second factor set one up on the spot, though, and a thief with the password can do that as well. Get people enrolled before you count on it.
 
@@ -88,13 +88,13 @@ Each is a secret on the Action, as the key is.
 | `DEBUG_LOGGING` | `on` logs every decision | the same |
 | `VPNDETECTION_API_KEY` | without it nobody is checked | the same |
 
-The first five show what happens until you set them. The sign-up check knows `refuse` and `allow`, the login check `allow`, `mfa` and `deny`. **Any other word lets people in**, so `TOR` set to `block` opens the door that was shut.
+The first five show what happens until you set them. The sign-up check knows `refuse` and `allow`, the login check `allow`, `mfa` and `deny`, and each takes the other's word for a refusal. With any other word, such as `block`, you get what the table shows, and the Action's log names the setting.
 
 `NEVER_CHECK` is for your own servers. When your backend signs people up or logs them in through Auth0's API, the address Auth0 sees is the backend's.
 
 ## Leave iPhones out of it
 
-`RELAY` is on `allow`, but an address can be a relay and something else too. Many of iCloud Private Relay's belong to hosting networks, and proxy networks turn up on some of them. The Actions act on any setting that matches. So where your key's answers cover proxies, `PROXY` refuses some iPhone users at sign-up, and `HOSTING` would refuse more of them, with whole offices behind a company gateway. Set `PROXY` to `allow` there if you can't afford that. In the token you have both facts, and [the relay goes first](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
+`RELAY` alone decides about people on iCloud Private Relay or behind a company gateway. Many of those addresses belong to hosting networks and some turn up in proxy networks, and neither `HOSTING` nor `PROXY` counts that against them. `PROXY` still refuses some people on a phone network at sign-up, where one phone with a proxy app marks an address that thousands share. Set it to `allow` there if you can't afford that. The token has every fact as it is, so in your own code [look at the relay first](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
 
 ## Show a refused login
 
@@ -122,7 +122,7 @@ Each lookup sends `https://api.vpndetection.io` one address, your key and the na
 
 ## Other Libraries
 
-There are official VPNDetection client libraries available for many languages including PHP, Python, Go, Java, and Ruby. See our GitHub at https://github.com/vpndetection-io for more.
+There are official VPNDetection client libraries available for many languages including PHP, Python, Go, Java, Ruby, and many popular frameworks such as Django, Rails, and Laravel. See our GitHub at https://github.com/vpndetection-io for more.
 
 ## About VPNDetection
 

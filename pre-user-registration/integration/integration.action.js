@@ -30,6 +30,13 @@ const DEFAULTS = {
   HOSTING: "allow",
 };
 
+// The login check says deny for the same thing, so either word refuses here.
+const WORDS = { refuse: "refuse", deny: "refuse", allow: "allow" };
+
+// Many addresses of iCloud Private Relay and company gateways are on hosting networks or seen in proxy pools as
+// well, so neither counts against a relay: RELAY alone says what becomes of its people.
+const NOT_FOR_RELAYS = ["PROXY", "HOSTING"];
+
 // "none" is the field's default, since Auth0's install form wants a value in every field.
 const neverChecked = (list) => {
   const items = (list || "").split(/[\s,]+/);
@@ -37,6 +44,19 @@ const neverChecked = (list) => {
 };
 
 const log = (message) => console.log(`VPNDetection: ${message}`.slice(0, 250));
+
+// A custom Action's settings are typed by hand, so a word this doesn't know is said and its default used.
+const actionOf = (settings, setting) => {
+  const word = (settings[setting] || "").trim().toLowerCase();
+  if (word === "") {
+    return DEFAULTS[setting];
+  }
+  if (!Object.hasOwn(WORDS, word)) {
+    log(`${setting} takes refuse or allow, so its default, ${DEFAULTS[setting]}, is used`);
+    return DEFAULTS[setting];
+  }
+  return WORDS[word];
+};
 
 // The answer for one address, or null on any failure, which lets the sign-up through.
 const lookup = async (ip, apiKey) => {
@@ -78,9 +98,12 @@ const judge = (answer, refused) => {
   if (answer.is_bogon === true) {
     return { matched: null, unknown: [] };
   }
+  const counted = refused.filter(
+    (signal) => answer.is_relay !== true || !NOT_FOR_RELAYS.includes(signal.setting)
+  );
   const matched =
-    refused.find((signal) => signal.flags.some((flag) => answer[flag] === true)) || null;
-  const unknown = refused
+    counted.find((signal) => signal.flags.some((flag) => answer[flag] === true)) || null;
+  const unknown = counted
     .filter((signal) => signal.flags.some((flag) => answer[flag] === undefined))
     .map((signal) => signal.setting);
   return { matched, unknown };
@@ -104,9 +127,7 @@ exports.onExecutePreUserRegistration = async (event, api) => {
     log("no API key is set, so sign-ups go through unchecked");
     return;
   }
-  const refused = SIGNALS.filter(
-    (signal) => (settings[signal.setting] || DEFAULTS[signal.setting]) === "refuse"
-  );
+  const refused = SIGNALS.filter((signal) => actionOf(settings, signal.setting) === "refuse");
   if (refused.length === 0) {
     return;
   }
