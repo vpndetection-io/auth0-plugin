@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.2.0 - 2026-12-26
+
+### Features
+
+- Let people on a phone network sign up where one phone with a proxy app marks the address they all share. A residential or mobile proxy there is no longer refused by `PROXY`, and that includes proxies that really run on somebody's phone. The new `PHONE_PROXY` setting, `allow` until you change it, refuses them again ([`a4c83ff`](https://github.com/vpndetection-io/auth0-plugin/commit/a4c83ffd84fdf381ff53b87990549257ef7f07f9)), ([`26dd884`](https://github.com/vpndetection-io/auth0-plugin/commit/26dd88478632d6c30e3223a22235c2a3217a6026))
+
 ## 1.1.0 - 2026-12-24
 
 ### Features
