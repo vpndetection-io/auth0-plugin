@@ -80,6 +80,7 @@ Each is a secret on the Action, as the key is.
 | `VPN` | `refuse` | `allow` |
 | `TOR` | `refuse` | `deny` |
 | `PROXY` | `refuse` | `allow` |
+| `PHONE_PROXY`, for a proxy on a phone network | `allow` | |
 | `RELAY`, for iCloud Private Relay and company gateways | `allow` | `allow` |
 | `HOSTING`, for servers and cloud desktops | `allow` | `allow` |
 | `ADD_CLAIM` | | where the note goes: `id_token` (until you set it), `access_token`, `both` or `none` |
@@ -88,13 +89,13 @@ Each is a secret on the Action, as the key is.
 | `DEBUG_LOGGING` | `on` logs every decision | the same |
 | `VPNDETECTION_API_KEY` | without it nobody is checked | the same |
 
-The first five show what happens until you set them. The sign-up check knows `refuse` and `allow`, the login check `allow`, `mfa` and `deny`, and each takes the other's word for a refusal. With any other word, such as `block`, you get what the table shows, and the Action's log names the setting.
+The first six show what happens until you set them. The sign-up check knows `refuse` and `allow`, the login check `allow`, `mfa` and `deny`, and each takes the other's word for a refusal. With any other word, such as `block`, you get what the table shows, and the Action's log names the setting.
 
 `NEVER_CHECK` is for your own servers. When your backend signs people up or logs them in through Auth0's API, the address Auth0 sees is the backend's.
 
 ## Leave iPhones out of it
 
-`RELAY` alone decides about people on iCloud Private Relay or behind a company gateway. Many of those addresses belong to hosting networks and some turn up in proxy networks, and neither `HOSTING` nor `PROXY` counts that against them. `PROXY` still refuses some people on a phone network at sign-up, where one phone with a proxy app marks an address that thousands share. Set it to `allow` there if you can't afford that. The token has every fact as it is, so in your own code [look at the relay first](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
+`RELAY` alone decides about people on iCloud Private Relay or behind a company gateway. Many of those addresses belong to hosting networks and some turn up in proxy networks, and neither `HOSTING` nor `PROXY` counts that against them. On a phone network, one phone with a proxy app marks an address that thousands of people share, so at sign-up `PROXY` lets those through as well. That includes most proxies that do run on phones. If you see more of them than you can take, set `PHONE_PROXY` to `refuse`, and some people on their phone's own network go with them. The token has every fact as it is, so in your own code [look at the relay first](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=auth0-plugin).
 
 ## Show a refused login
 

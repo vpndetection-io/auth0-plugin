@@ -7,15 +7,14 @@ const USER_AGENT = `vpndetection-auth0/${VERSION}`;
 const API_URL = "https://api.vpndetection.io";
 const LOOKUP_TIMEOUT_MS = 3000;
 
+const PROXY_FLAGS = ["is_resproxy", "is_dcproxy", "is_ispproxy", "is_mobproxy", "is_pubproxy"];
+
 // Each signal a tenant can refuse: its setting, the answer's flags that raise it, and how a refusal names it.
 const SIGNALS = [
   { setting: "VPN", flags: ["is_vpn"], label: "a VPN" },
   { setting: "TOR", flags: ["is_tor"], label: "Tor" },
-  {
-    setting: "PROXY",
-    flags: ["is_resproxy", "is_dcproxy", "is_ispproxy", "is_mobproxy", "is_pubproxy"],
-    label: "a proxy",
-  },
+  { setting: "PROXY", flags: PROXY_FLAGS, label: "a proxy" },
+  { setting: "PHONE_PROXY", flags: PROXY_FLAGS, label: "a proxy on a phone network" },
   { setting: "RELAY", flags: ["is_relay"], label: "a privacy relay" },
   { setting: "HOSTING", flags: ["is_hosting"], label: "a hosting network" },
 ];
@@ -26,6 +25,7 @@ const DEFAULTS = {
   VPN: "refuse",
   TOR: "refuse",
   PROXY: "refuse",
+  PHONE_PROXY: "allow",
   RELAY: "allow",
   HOSTING: "allow",
 };
@@ -35,7 +35,19 @@ const WORDS = { refuse: "refuse", deny: "refuse", allow: "allow" };
 
 // Many addresses of iCloud Private Relay and company gateways are on hosting networks or seen in proxy pools as
 // well, so neither counts against a relay: RELAY alone says what becomes of its people.
-const NOT_FOR_RELAYS = ["PROXY", "HOSTING"];
+const NOT_FOR_RELAYS = ["PROXY", "PHONE_PROXY", "HOSTING"];
+
+// A phone network puts thousands of people behind one address, and one phone with a proxy app marks it for all of
+// them, so PROXY leaves those addresses to PHONE_PROXY.
+const counts = (signal, answer) => {
+  if (answer.is_relay === true && NOT_FOR_RELAYS.includes(signal.setting)) {
+    return false;
+  }
+  if (signal.setting === "PROXY") {
+    return answer.is_carrier !== true;
+  }
+  return signal.setting !== "PHONE_PROXY" || answer.is_carrier !== false;
+};
 
 // "none" is the field's default, since Auth0's install form wants a value in every field.
 const neverChecked = (list) => {
@@ -92,17 +104,16 @@ const lookup = async (ip, apiKey) => {
   return answer;
 };
 
+const raises = (answer, signal) => signal.flags.some((flag) => answer[flag] === true);
+
 // The first refused signal the answer raises, and the refused signals it can't answer for this key: a flag the
 // key's plan doesn't answer is missing, never false, and refuses nothing. A private address is never refused.
 const judge = (answer, refused) => {
   if (answer.is_bogon === true) {
     return { matched: null, unknown: [] };
   }
-  const counted = refused.filter(
-    (signal) => answer.is_relay !== true || !NOT_FOR_RELAYS.includes(signal.setting)
-  );
-  const matched =
-    counted.find((signal) => signal.flags.some((flag) => answer[flag] === true)) || null;
+  const counted = refused.filter((signal) => counts(signal, answer));
+  const matched = counted.find((signal) => raises(answer, signal)) || null;
   const unknown = counted
     .filter((signal) => signal.flags.some((flag) => answer[flag] === undefined))
     .map((signal) => signal.setting);
@@ -111,11 +122,21 @@ const judge = (answer, refused) => {
 
 exports.onExecutePreUserRegistration = async (event, api) => {
   // A custom Action has secrets alone, so a setting may be either.
-  const { VPNDETECTION_API_KEY, VPN, TOR, PROXY, RELAY, HOSTING, NEVER_CHECK, DEBUG_LOGGING } = {
+  const {
+    VPNDETECTION_API_KEY,
+    VPN,
+    TOR,
+    PROXY,
+    PHONE_PROXY,
+    RELAY,
+    HOSTING,
+    NEVER_CHECK,
+    DEBUG_LOGGING,
+  } = {
     ...event.secrets,
     ...event.configuration,
   };
-  const settings = { VPN, TOR, PROXY, RELAY, HOSTING };
+  const settings = { VPN, TOR, PROXY, PHONE_PROXY, RELAY, HOSTING };
   const debug = DEBUG_LOGGING === "on";
 
   const ip = (event.request && event.request.ip) || "";
@@ -143,7 +164,11 @@ exports.onExecutePreUserRegistration = async (event, api) => {
   }
   if (matched === null) {
     if (debug) {
-      log("the sign-up goes through");
+      const allowed = SIGNALS.filter(
+        (signal) => !refused.includes(signal) && counts(signal, answer) && raises(answer, signal)
+      );
+      const through = allowed.map((signal) => signal.label).join(" and ");
+      log(`the sign-up goes through${through && `, through ${through}, which is allowed`}`);
     }
     return;
   }

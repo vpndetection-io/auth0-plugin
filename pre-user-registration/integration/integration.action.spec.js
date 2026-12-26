@@ -14,6 +14,7 @@ const CLEAN = {
   is_ispproxy: false,
   is_mobproxy: false,
   is_pubproxy: false,
+  is_carrier: false,
 };
 
 const answering = (fields) => ({
@@ -99,6 +100,33 @@ describe("VPNDetection sign-up check", () => {
       eventMock.configuration.RELAY = "refuse";
       await onExecutePreUserRegistration(eventMock, apiMock);
       expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual(["vpndetection_relay"]);
+    });
+
+    it("lets a proxy on a phone network through unless PHONE_PROXY refuses it", async () => {
+      global.fetch.mockResolvedValue(answering({ is_carrier: true, is_mobproxy: true }));
+      eventMock.configuration.DEBUG_LOGGING = "on";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
+      expect(consoleLogMock.mock.calls[0][0]).toContain(
+        "goes through, through a proxy on a phone network, which is allowed"
+      );
+      eventMock.configuration.PHONE_PROXY = "refuse";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).toHaveBeenCalledWith(
+        "vpndetection_phone_proxy",
+        "Sign-ups through a proxy on a phone network aren't accepted here. Try again without it."
+      );
+    });
+
+    it("refuses a VPN on a phone network, and a proxy anywhere else, as before", async () => {
+      global.fetch.mockResolvedValue(answering({ is_carrier: true, is_vpn: true }));
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      global.fetch.mockResolvedValue(answering({ is_mobproxy: true }));
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual([
+        "vpndetection_vpn",
+        "vpndetection_proxy",
+      ]);
     });
 
     it("reads deny as refuse, in any letter case", async () => {
@@ -223,7 +251,7 @@ describe("VPNDetection sign-up check", () => {
     });
 
     it("looks nothing up when the tenant refuses nothing", async () => {
-      ["VPN", "TOR", "PROXY", "RELAY", "HOSTING"].forEach((setting) => {
+      ["VPN", "TOR", "PROXY", "PHONE_PROXY", "RELAY", "HOSTING"].forEach((setting) => {
         eventMock.configuration[setting] = "allow";
       });
       await onExecutePreUserRegistration(eventMock, apiMock);

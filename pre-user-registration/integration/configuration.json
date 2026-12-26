@@ -56,6 +56,22 @@
       ]
     },
     {
+      "name": "PHONE_PROXY",
+      "label": "Sign-ups Through a Proxy on a Phone Network",
+      "description": "What happens to a sign-up that comes through a proxy on a phone network's address. Thousands of people share one, and a single phone with a proxy app marks it for all of them.",
+      "default_value": "allow",
+      "options": [
+        {
+          "value": "refuse",
+          "label": "Refuse it"
+        },
+        {
+          "value": "allow",
+          "label": "Let it through"
+        }
+      ]
+    },
+    {
       "name": "RELAY",
       "label": "Sign-ups Through a Privacy Relay",
       "description": "What happens to a sign-up that comes through a privacy relay, such as iCloud Private Relay. A signal your key's answers don't cover refuses nothing.",
