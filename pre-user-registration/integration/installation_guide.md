@@ -21,7 +21,7 @@ To give the Action access to the VPNDetection API, create a key for it:
 1. Configure the integration using the following fields:
    * **API Key**: your VPNDetection API key. Without it, every sign-up goes through unchecked.
    * **Sign-ups Through a VPN**, **Tor** and **a Proxy**: what happens to a sign-up that comes through each. They're refused unless you choose **Let it through**.
-   * **Sign-ups Through a Proxy on a Phone Network**: let through unless you choose **Refuse it**. Thousands of people share an address there, and one phone with a proxy app marks it for all of them.
+   * **Sign-ups Through a Proxy on a Phone Network**: a residential or mobile proxy there is let through unless you choose **Refuse it**. Thousands of people share an address on a phone network, and one phone with a proxy app marks it for all of them.
    * **Sign-ups Through a Privacy Relay** and **a Hosting Network**: let through unless you choose **Refuse it**. A relay, such as iCloud Private Relay, is a privacy feature rather than a way around a ban, and offices and cloud desktops sign up from hosting networks.
    * **Addresses Never Checked**: IP addresses the Action never looks up, separated by commas, or `none`. Add your own servers' addresses if your backend signs users up through the Authentication API, since those sign-ups carry your server's address.
    * **Debug Logging**: **On** writes each decision to the Action's logs while you set it up. Turn it off once you're live.

@@ -7,14 +7,23 @@ const USER_AGENT = `vpndetection-auth0/${VERSION}`;
 const API_URL = "https://api.vpndetection.io";
 const LOOKUP_TIMEOUT_MS = 3000;
 
-const PROXY_FLAGS = ["is_resproxy", "is_dcproxy", "is_ispproxy", "is_mobproxy", "is_pubproxy"];
+// The two kinds a phone with a proxy app is seen as. The others are servers, on whatever network.
+const PHONE_FLAGS = ["is_resproxy", "is_mobproxy"];
 
 // Each signal a tenant can refuse: its setting, the answer's flags that raise it, and how a refusal names it.
 const SIGNALS = [
   { setting: "VPN", flags: ["is_vpn"], label: "a VPN" },
   { setting: "TOR", flags: ["is_tor"], label: "Tor" },
-  { setting: "PROXY", flags: PROXY_FLAGS, label: "a proxy" },
-  { setting: "PHONE_PROXY", flags: PROXY_FLAGS, label: "a proxy on a phone network" },
+  {
+    setting: "PROXY",
+    flags: ["is_dcproxy", "is_ispproxy", "is_pubproxy", ...PHONE_FLAGS],
+    label: "a proxy",
+  },
+  {
+    setting: "PHONE_PROXY",
+    flags: [...PHONE_FLAGS, "is_carrier"],
+    label: "a proxy on a phone network",
+  },
   { setting: "RELAY", flags: ["is_relay"], label: "a privacy relay" },
   { setting: "HOSTING", flags: ["is_hosting"], label: "a hosting network" },
 ];
@@ -37,16 +46,21 @@ const WORDS = { refuse: "refuse", deny: "refuse", allow: "allow" };
 // well, so neither counts against a relay: RELAY alone says what becomes of its people.
 const NOT_FOR_RELAYS = ["PROXY", "PHONE_PROXY", "HOSTING"];
 
+const spared = (answer, setting) => answer.is_relay === true && NOT_FOR_RELAYS.includes(setting);
+
 // A phone network puts thousands of people behind one address, and one phone with a proxy app marks it for all of
-// them, so PROXY leaves those addresses to PHONE_PROXY.
-const counts = (signal, answer) => {
-  if (answer.is_relay === true && NOT_FOR_RELAYS.includes(signal.setting)) {
+// them, so there PROXY leaves the two kinds a phone can be to PHONE_PROXY.
+const raises = (answer, signal) => {
+  if (spared(answer, signal.setting)) {
     return false;
   }
-  if (signal.setting === "PROXY") {
-    return answer.is_carrier !== true;
+  const phone = answer.is_carrier === true;
+  if (signal.setting === "PHONE_PROXY") {
+    return phone && PHONE_FLAGS.some((flag) => answer[flag] === true);
   }
-  return signal.setting !== "PHONE_PROXY" || answer.is_carrier !== false;
+  return signal.flags.some(
+    (flag) => answer[flag] === true && !(phone && PHONE_FLAGS.includes(flag))
+  );
 };
 
 // "none" is the field's default, since Auth0's install form wants a value in every field.
@@ -104,17 +118,15 @@ const lookup = async (ip, apiKey) => {
   return answer;
 };
 
-const raises = (answer, signal) => signal.flags.some((flag) => answer[flag] === true);
-
 // The first refused signal the answer raises, and the refused signals it can't answer for this key: a flag the
 // key's plan doesn't answer is missing, never false, and refuses nothing. A private address is never refused.
 const judge = (answer, refused) => {
   if (answer.is_bogon === true) {
     return { matched: null, unknown: [] };
   }
-  const counted = refused.filter((signal) => counts(signal, answer));
-  const matched = counted.find((signal) => raises(answer, signal)) || null;
-  const unknown = counted
+  const matched = refused.find((signal) => raises(answer, signal)) || null;
+  const unknown = refused
+    .filter((signal) => !spared(answer, signal.setting))
     .filter((signal) => signal.flags.some((flag) => answer[flag] === undefined))
     .map((signal) => signal.setting);
   return { matched, unknown };
@@ -165,7 +177,7 @@ exports.onExecutePreUserRegistration = async (event, api) => {
   if (matched === null) {
     if (debug) {
       const allowed = SIGNALS.filter(
-        (signal) => !refused.includes(signal) && counts(signal, answer) && raises(answer, signal)
+        (signal) => !refused.includes(signal) && raises(answer, signal)
       );
       const through = allowed.map((signal) => signal.label).join(" and ");
       log(`the sign-up goes through${through && `, through ${through}, which is allowed`}`);
