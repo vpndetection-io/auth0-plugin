@@ -49,7 +49,7 @@ describe("VPNDetection sign-up check", () => {
       const [url, init] = global.fetch.mock.calls[0];
       expect(url).toBe("https://api.vpndetection.io/203.0.113.7");
       expect(init.headers.Authorization).toBe("Bearer test-key");
-      expect(init.headers["User-Agent"]).toBe("vpndetection-auth0/1.2.0");
+      expect(init.headers["User-Agent"]).toBe("vpndetection-auth0/1.2.1");
       expect(init.signal).toBeDefined();
       expect(apiMock.access.deny).not.toHaveBeenCalled();
     });
@@ -124,7 +124,9 @@ describe("VPNDetection sign-up check", () => {
       expect(apiMock.access.deny).not.toHaveBeenCalled();
       eventMock.configuration.PHONE_PROXY = "refuse";
       await onExecutePreUserRegistration(eventMock, apiMock);
-      expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual(["vpndetection_phone_proxy"]);
+      expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual([
+        "vpndetection_phone_proxy",
+      ]);
     });
 
     it("refuses a VPN or a proxy server on a phone network, and any proxy elsewhere", async () => {
