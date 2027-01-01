@@ -58,7 +58,7 @@
     {
       "name": "PHONE_PROXY",
       "label": "Sign-ups Through a Proxy on a Phone Network",
-      "description": "What happens to a sign-up that comes through a residential or mobile proxy on a phone network's address. Thousands of people share one, and a single phone with a proxy app marks it for all of them.",
+      "description": "What happens to a sign-up that comes through a residential, mobile or public proxy on a phone network's address. Thousands of people share one, and a single phone with a proxy app, or one public proxy, marks it for all of them.",
       "default_value": "allow",
       "options": [
         {

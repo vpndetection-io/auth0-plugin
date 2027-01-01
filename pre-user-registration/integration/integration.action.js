@@ -7,8 +7,9 @@ const USER_AGENT = `vpndetection-auth0/${VERSION}`;
 const API_URL = "https://api.vpndetection.io";
 const LOOKUP_TIMEOUT_MS = 3000;
 
-// The two kinds a phone with a proxy app is seen as. The others are servers, on whatever network.
-const PHONE_FLAGS = ["is_resproxy", "is_mobproxy"];
+// What a phone network's address is marked as by a proxy app on one phone behind it, or by one public proxy. A
+// datacenter or ISP proxy is a server on whatever network.
+const PHONE_FLAGS = ["is_resproxy", "is_mobproxy", "is_pubproxy"];
 
 // Each signal a tenant can refuse: its setting, the answer's flags that raise it, and how a refusal names it.
 const SIGNALS = [
@@ -16,7 +17,7 @@ const SIGNALS = [
   { setting: "TOR", flags: ["is_tor"], label: "Tor" },
   {
     setting: "PROXY",
-    flags: ["is_dcproxy", "is_ispproxy", "is_pubproxy", ...PHONE_FLAGS],
+    flags: ["is_dcproxy", "is_ispproxy", ...PHONE_FLAGS],
     label: "a proxy",
   },
   {
@@ -48,8 +49,8 @@ const NOT_FOR_RELAYS = ["PROXY", "PHONE_PROXY", "HOSTING"];
 
 const spared = (answer, setting) => answer.is_relay === true && NOT_FOR_RELAYS.includes(setting);
 
-// A phone network puts thousands of people behind one address, and one phone with a proxy app marks it for all of
-// them, so there PROXY leaves the two kinds a phone can be to PHONE_PROXY.
+// A phone network puts thousands of people behind one address, and one of them can mark it for all, so there PROXY
+// leaves PHONE_FLAGS to PHONE_PROXY.
 const raises = (answer, signal) => {
   if (spared(answer, signal.setting)) {
     return false;

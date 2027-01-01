@@ -118,6 +118,15 @@ describe("VPNDetection sign-up check", () => {
       );
     });
 
+    it("treats a public proxy on a phone network as a proxy on a phone network", async () => {
+      global.fetch.mockResolvedValue(answering({ is_carrier: true, is_pubproxy: true }));
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny).not.toHaveBeenCalled();
+      eventMock.configuration.PHONE_PROXY = "refuse";
+      await onExecutePreUserRegistration(eventMock, apiMock);
+      expect(apiMock.access.deny.mock.calls.map(([code]) => code)).toEqual(["vpndetection_phone_proxy"]);
+    });
+
     it("refuses a VPN or a proxy server on a phone network, and any proxy elsewhere", async () => {
       global.fetch.mockResolvedValue(answering({ is_carrier: true, is_vpn: true }));
       await onExecutePreUserRegistration(eventMock, apiMock);
